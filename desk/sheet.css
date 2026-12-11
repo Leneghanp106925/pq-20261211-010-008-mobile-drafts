@@ -1,0 +1,48 @@
+:root {
+  font: 16px/1.5 system-ui, sans-serif;
+  color: #22252b;
+  background: #eceef2;
+  --rule: #c4c8d3;
+  --ink: #2a4771;
+  --paper: #fff;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2, h3, p { margin: 0; }
+h1 { font: 600 1.65rem/1.2 Georgia, "Songti SC", serif; }
+h2 { font-size: 1.25rem; }
+h3 { font-size: 1rem; }
+header, main, .notice { max-width: 62rem; margin-inline: auto; padding-inline: 1rem; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-block: 1rem .75rem; }
+nav, .row, .notice { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
+.notice { min-height: 2.15rem; margin-bottom: .65rem; }
+main { padding-bottom: 1.5rem; }
+.subtle { color: #535e70; font-size: .9rem; }
+.warning { color: #923c2a; }
+.view { display: grid; gap: .7rem; background: var(--paper); border: 1px solid var(--rule); border-radius: .5rem; padding: 1rem; }
+.record, details { border: 1px solid var(--rule); border-radius: .25rem; padding: .65rem; }
+.view, nav, .record { min-width: 0; overflow-wrap: anywhere; }
+.record p, .record .row + p, .record p + .row { margin-block: .35rem; }
+.phase { font-size: .78rem; color: #263b57; background: #e2eaf6; padding: .08rem .32rem; border-radius: .25rem; }
+form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); align-items: end; gap: .55rem; margin-top: .45rem; }
+.field { display: grid; gap: .15rem; font-size: .88rem; min-width: 0; }
+input, select, button { font: inherit; background: var(--paper); color: inherit; min-width: 0; border: 1px solid var(--rule); border-radius: .25rem; padding: .35rem .5rem; }
+button, summary { cursor: pointer; }
+button:hover { border-color: var(--ink); }
+.primary { background: var(--ink); color: white; justify-self: start; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid #2d6987; outline-offset: 2px; }
+a { color: var(--ink); }
+.scroll { overflow: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .88rem; }
+caption { text-align: left; color: #535e70; }
+th, td { padding: .48rem; border-bottom: 1px solid var(--rule); text-align: left; min-width: 5rem; }
+th { white-space: nowrap; background: #eceef2; }
+blockquote { margin-inline: 0; margin-block: .4rem; border-inline-start: 3px solid var(--rule); padding-left: .5rem; }
+.quiet { background: #eceef2; padding: .4rem .5rem; }
+@media (max-width: 33rem) {
+  header, main, .notice { padding-inline: .6rem; }
+  header { gap: .5rem; }
+  .view { padding: .65rem; }
+  th, td { max-width: 16rem; }
+}
