@@ -26,7 +26,13 @@ async function use(browser, mode, chunks) {
     const consequence = await exercise(page, probe.inspect);
     const attachResults = calls.filter(item => item.path === '/api/apply/attach').map(item => item.status);
     assert.deepEqual(attachResults, [201, 200, 201, 201, 201, 201], '断线时同一动作不能二次写入');
-    return {mode, consequence, attachResults, ...await probe.finish()};
+    const drafts = store.drafts('C-001').items;
+    assert.equal(drafts.length, 1, '刷新后仍保留未办理草稿');
+    assert.equal(drafts[0].note, '刷新前尚未提交');
+    return {
+      mode, consequence, attachResults, drafts: drafts.length,
+      evidence: consequence.evidence, ...await probe.finish(),
+    };
   } finally {
     await context?.close();
     const closed = once(server, 'close');
@@ -48,9 +54,13 @@ try {
   confirmStages(...compares);
   console.log(JSON.stringify({
     browser: browser.version(), viewport: screen.viewport, limit, slowdown,
-    measures: compares.map(({mode, stages, executed, attachResults}) => ({mode, stages, executed, attachResults})),
-    result: {delta: compares[1].consequence.delta, sameRoot: compares[1].consequence.sameRoot,
-      publication: compares[1].consequence.current.id},
+    measures: compares.map(({mode, stages, executed, attachResults, drafts}) =>
+      ({mode, stages, executed, attachResults, drafts})),
+    result: {
+      delta: compares[1].consequence.delta, sameRoot: compares[1].consequence.sameRoot,
+      publication: compares[1].consequence.current.id,
+      evidence: compares[1].evidence,
+    },
   }, null, 2));
 } finally {
   await browser.close();

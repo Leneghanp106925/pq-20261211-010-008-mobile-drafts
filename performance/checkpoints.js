@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 
 const expected = {
-  inbox: {required: ['/api/desk'], forbidden: ['/api/sources', '/api/decision/', '/api/notices']},
+  inbox: {
+    required: ['/api/desk'],
+    forbidden: ['/api/sources', '/api/decision/', '/api/notices', '/api/evidence/', '/api/drafts/'],
+  },
   materials: {required: ['/api/evidence/C-001', '/api/sources', '/api/source-pair/notice'], forbidden: ['/api/notices', '/api/decision/']},
   review: {required: ['/api/decision/C-001', '/api/apply/review', '/api/apply/release'], forbidden: ['/api/notices']},
   notice: {required: ['/api/notices/N-001'], forbidden: ['/api/delta']},

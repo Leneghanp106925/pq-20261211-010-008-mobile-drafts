@@ -19,9 +19,18 @@ root.append(
       button('核验公告', () => go({view: 'notices'})), refresh)),
   elm('div', {class: 'notice'}, status, retry), area);
 
+function stored() {
+  try {
+    return JSON.parse(sessionStorage.getItem('notice-view') ?? 'null') ?? {};
+  } catch {
+    return {};
+  }
+}
+
+const saved = stored();
 let dashboard;
-let selection = {view: 'inbox'};
-let filter = 'all';
+let selection = saved.selection ?? {view: 'inbox'};
+let filter = saved.filter ?? 'all';
 let latestBoard;
 let latestView;
 let pending;
@@ -42,6 +51,7 @@ async function reload() {
     if (request.signal.aborted) return;
     dashboard = result;
     versionLabel.textContent = '工作版 ' + dashboard.version;
+    if (selection.id && !result.claims.some(item => item.id === selection.id)) selection = {view: 'inbox'};
     await go(selection);
   } catch (error) {
     if (!request.signal.aborted) tell(error.message, true);
@@ -78,7 +88,7 @@ async function run(item) {
     if (error instanceof Answer && error.status < 500) {
       pending = null;
       tell(error.message, true);
-      if (error.code === 'stale') await reload();
+      if (['stale', 'draft_changed'].includes(error.code)) await reload();
     } else {
       tell('未收到回执，可重试同一原操作。', true);
     }
@@ -92,11 +102,18 @@ async function run(item) {
 
 async function go(target) {
   if (!dashboard) return;
-  latestView?.abort();
   const request = new AbortController();
+  const stale = latestView;
   latestView = request;
+  stale?.abort();
   selection = target;
+  try {
+    sessionStorage.setItem('notice-view', JSON.stringify({selection, filter}));
+  } catch {
+    // The drafts themselves live on the server; only the last view is advisory.
+  }
   area.setAttribute('aria-busy', 'true');
+  const current = () => latestView === request && !request.signal.aborted;
   try {
     let visible;
     if (target.view === 'inbox') {
@@ -107,12 +124,12 @@ async function go(target) {
     } else {
       area.replaceChildren(elm('p', {class: 'quiet'}, '正在读取材料…'));
       const module = await routes[target.view]();
-      if (request.signal.aborted) return;
-      visible = await module.paint({dashboard, target, signal: request.signal, send, go});
+      if (!current()) return;
+      visible = await module.paint({dashboard, target, signal: request.signal, send, go, reload});
     }
-    if (!request.signal.aborted) area.replaceChildren(visible);
+    if (current()) area.replaceChildren(visible);
   } catch (error) {
-    if (!request.signal.aborted) area.replaceChildren(elm('p', {role: 'alert', class: 'warning'}, error.message),
+    if (current()) area.replaceChildren(elm('p', {role: 'alert', class: 'warning'}, error.message),
       button('重试载入', () => go(target)));
   } finally {
     if (latestView === request) area.removeAttribute('aria-busy');

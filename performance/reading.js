@@ -89,11 +89,20 @@ export async function begin(context, page, scripts) {
   return {inspect, finish};
 }
 
+function undated(value) {
+  if (Array.isArray(value)) return value.map(undated);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value)
+    .filter(([key]) => key !== 'at')
+    .map(([key, item]) => [key, undated(item)]));
+}
+
 export function paired(single, split) {
-  assert.deepEqual(single.consequence, split.consequence);
+  assert.deepEqual(undated(single.consequence), undated(split.consequence));
   const [initial, materials, adjudication, annex, reopen] = split.stages;
   assert.deepEqual(initial.scripts.map(item => item.feature), ['main.js']);
   assert.deepEqual(initial.api, ['/api/desk']);
+  assert.ok(initial.decoded <= 10500, '首页至可选择案件的实际 JS 超出 10,500 字节');
   assert.ok(initial.decoded <= single.stages[0].decoded * 0.8);
   assert.ok(initial.wire < single.stages[0].wire);
   assert.deepEqual(materials.scripts.map(item => item.feature), ['materials.js']);

@@ -17,6 +17,7 @@ function card(claim, go) {
     elm('div', {class: 'row'}, elm('h3', {}, claim.statement),
       elm('span', {class: 'phase'}, claim.phaseLabel)),
     elm('p', {class: 'subtle'}, `${claim.id} · ${claim.area}第 ${claim.scope.from} 至 ${claim.scope.through} 日 · ${claim.referenceCount} 则引用`),
+    claim.draftCount ? elm('p', {class: 'warning'}, claim.draftCount + ' 条未办理草稿，未计入证据。') : null,
     elm('div', {class: 'row'}, button('查阅 ' + claim.id + ' 材料', () => go({view: 'evidence', id: claim.id})),
       button('核验 ' + claim.id, () => go({view: 'review', id: claim.id}))));
 }

@@ -55,6 +55,54 @@ test('独立可下载签发说明，无意外内部引用附注并显示冻结�
   assert.equal((await missing.json()).error, 'not_found');
 });
 
+test('草稿经 HTTP 续填，差异确认后按版本办理并出现在案卷', async t => {
+  const app = await http(t);
+  const opened = await (await app.post('open', 'http_open_draft', statement)).json();
+  const id = opened.claimId;
+  const first = await app.draft('save', 'http_draft_save', {
+    claimId: id, baseVersion: opened.version, sourceId: 'notice', edition: 1,
+    paragraph: 1, orientation: 'support', note: '先记下',
+  });
+  assert.equal(first.status, 201);
+  const draft = await first.json();
+  assert.equal(draft.draftId, 'D-001');
+  const listed = await (await app.get('/api/drafts/' + id)).json();
+  assert.equal(listed.items.length, 1);
+  assert.equal(listed.items[0].note, '先记下');
+  assert.equal((await (await app.get('/api/evidence/' + id)).json()).references.length, 0);
+
+  const amended = await app.post('amend', 'http_amend_draft', {
+    id, statement: statement.statement, district: 'harbor', from: 5, through: 9,
+  });
+  assert.equal(amended.status, 201);
+  const current = await (await app.get('/api/drafts/' + id)).json();
+  assert.equal(current.items[0].changed, true);
+  assert.deepEqual(current.items[0].difference.scope.before, {district: 'harbor', from: 4, through: 8});
+
+  const blocked = await app.post('attach', 'http_draft_apply_stale', {
+    id, ...reference('notice'), note: '先记下', draftId: draft.draftId,
+  }, current.version);
+  assert.equal(blocked.status, 409);
+  assert.equal((await blocked.json()).error, 'draft_changed');
+
+  const confirmed = await app.draft('confirm', 'http_draft_confirm', {
+    draftId: draft.draftId,
+    seen: {statement: statement.statement, scope: {district: 'harbor', from: 5, through: 9}},
+  });
+  assert.equal(confirmed.status, 201);
+  const applied = await app.post('attach', 'http_draft_apply', {
+    id, ...reference('notice'), note: '先记下', draftId: draft.draftId,
+  }, current.version);
+  assert.equal(applied.status, 201);
+  const after = await (await app.get('/api/evidence/' + id)).json();
+  assert.equal(after.references.length, 1);
+  assert.equal(after.drafts.length, 0);
+  const desk = await (await app.get('/api/desk')).json();
+  assert.equal(desk.claims[0].draftCount, 0);
+  const events = (await (await app.get('/api/decision/' + id)).json()).events;
+  assert.equal(events.at(-1).draftId, 'D-001');
+});
+
 test('无效资源、请求大小和读写方式失败时保留原数据库', async t => {
   const app = await http(t);
   const home = await app.get('/');

@@ -61,11 +61,16 @@ function readApi(request, response, url, store) {
     check(from !== null, 'bad_selector', '请指定原工作版次', 400);
     return json(response, 200, filingChanges(store.load(from), state, history[1]));
   }
-  if (pathname === '/api/desk') return json(response, 200, landing(state));
+  if (pathname === '/api/desk') return json(response, 200, landing(state, store.draftCounts()));
+  const draftList = pathname.match(/^\/api\/drafts\/(C-\d+)$/u);
+  if (draftList) return json(response, 200, store.drafts(draftList[1]));
   if (pathname === '/api/notices') return json(response, 200, announcements(state, searchParams.get('claim')));
   if (pathname === '/api/delta') return json(response, 200, compare(state, searchParams.get('earlier'), searchParams.get('later')));
   const claim = pathname.match(/^\/api\/(evidence|decision)\/(C-\d+)$/u);
-  if (claim) return json(response, 200, (claim[1] === 'evidence' ? evidence : decision)(state, claim[2]));
+  if (claim) {
+    const data = (claim[1] === 'evidence' ? evidence : decision)(state, claim[2]);
+    return json(response, 200, {...data, drafts: store.drafts(claim[2], state.version).items});
+  }
   const match = pathname.match(/^\/api\/notices\/(N-\d+)(\.txt)?$/u);
   check(match, 'missing', '没有对应查询', 404);
   const data = announcement(state, match[1]);
@@ -104,6 +109,15 @@ export function serve(store, directory, report = null) {
       if (operation) {
         check(request.method === 'POST', 'wrong_method', '办理须提交操作', 405);
         const receipt = store.apply(operation[1], request.headers['x-op'], await payload(request));
+        return json(response, receipt.duplicate ? 200 : 201, receipt);
+      }
+      const draftAction = url.pathname.match(/^\/api\/draft(s)?(?:\/([a-z]+))?$/u);
+      if (draftAction) {
+        const name = draftAction[2] ?? 'save';
+        const write = {save: 'saveDraft', confirm: 'confirmDraft', discard: 'discardDraft'}[name];
+        check(write && !draftAction[1], 'missing', '没有对应操作', 404);
+        check(request.method === 'POST', 'wrong_method', '草稿须提交操作', 405);
+        const receipt = store[write](request.headers['x-op'], await payload(request));
         return json(response, receipt.duplicate ? 200 : 201, receipt);
       }
       if (url.pathname.startsWith('/api/')) return readApi(request, response, url, store);

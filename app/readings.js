@@ -17,8 +17,10 @@ function card(claim) {
   };
 }
 
-export function landing(state) {
-  const cards = Object.values(state.claims).reverse().map(card);
+export function landing(state, draftCounts = {}) {
+  const cards = Object.values(state.claims).reverse().map(claim => ({
+    ...card(claim), draftCount: draftCounts[claim.id] ?? 0,
+  }));
   return {
     version: state.version,
     districts: Object.entries(districts).map(([id, name]) => ({id, name})),

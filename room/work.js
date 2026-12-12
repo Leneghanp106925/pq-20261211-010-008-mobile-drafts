@@ -33,7 +33,8 @@ function attach(claim, input, at) {
     'unchanged', '该原文摘录已有相同的引用说明', 409);
   claim.references[reference.key] = reference;
   claim.record++;
-  history(claim, previous ? 'reclassified' : 'attached', at, {key: reference.key, record: claim.record});
+  history(claim, previous ? 'reclassified' : 'attached', at,
+    {key: reference.key, record: claim.record, ...(input.draftId ? {draftId: input.draftId} : {})});
 }
 
 function detach(claim, input, at) {

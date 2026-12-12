@@ -70,5 +70,12 @@ export async function http(t) {
         body: JSON.stringify({version, ...body}),
       });
     },
+    draft(name, op, body) {
+      return get('/api/draft/' + name, {
+        method: 'POST',
+        headers: {'x-op': op, 'content-type': 'application/json'},
+        body: JSON.stringify(body),
+      });
+    },
   };
 }

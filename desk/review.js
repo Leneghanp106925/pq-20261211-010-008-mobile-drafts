@@ -82,5 +82,5 @@ export async function paint({dashboard, target, signal, send, go}) {
     view.previous && button('查看 ' + view.previous.id, () => go({view: 'notices', notice: view.previous.id})),
     recap(target, dashboard.version, go),
     list('操作记录', ['时刻', '操作', '依据'], view.events.map(item =>
-      [item.at, events[item.type], item.key ?? item.notice ?? item.reason ?? item.outcome ?? '—'])));
+      [item.at, events[item.type], item.key ?? item.notice ?? item.reason ?? item.outcome ?? item.draftId ?? '—'])));
 }
